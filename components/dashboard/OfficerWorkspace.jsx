@@ -94,6 +94,7 @@ export default function OfficerWorkspace() {
   const [selectedDeptId, setSelectedDeptId] = useState("");
   const [transferReason, setTransferReason] = useState("");
   const [isTransferring, setIsTransferring] = useState(false);
+  const [deptFilter, setDeptFilter] = useState(""); // "" = my department, "ALL", or a department id
 
   // 1. Fetch live officer dashboard stats
   useEffect(() => {
@@ -121,8 +122,9 @@ export default function OfficerWorkspace() {
   useEffect(() => {
     let isMounted = true;
     async function loadCases() {
+      setIsLoading(true);
       try {
-        const res = await fetch("/api/applications?status=UNDER_REVIEW");
+        const res = await fetch(`/api/applications?status=SUBMITTED,ASSIGNED,UNDER_REVIEW&departmentId=${deptFilter}`);
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.applications) && data.applications.length > 0) {
@@ -172,6 +174,16 @@ export default function OfficerWorkspace() {
           }
         }
 
+        // A department picked in the dropdown with no pending RTIs: show an empty queue, not demo data
+        if (deptFilter !== "") {
+          if (isMounted) {
+            setCases([]);
+            setSelectedCase(null);
+            setDraftText("");
+          }
+          return;
+        }
+
         // Fallback to mock queue
         if (isMounted) {
           const mappedQueue = officerReviewQueue.map((item) => ({
@@ -202,7 +214,7 @@ export default function OfficerWorkspace() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [deptFilter]);
 
   // 3. Load departments for Section 6(3) Transfer
   useEffect(() => {
@@ -433,6 +445,29 @@ export default function OfficerWorkspace() {
               {cases.length} Petitions
             </span>
           </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-semibold shrink-0">Department:</span>
+            <select
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+            >
+              <option value="">My department</option>
+              <option value="ALL">All departments</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {!isLoading && cases.length === 0 && (
+            <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              No pending RTI applications in this department.
+            </p>
+          )}
 
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500">
