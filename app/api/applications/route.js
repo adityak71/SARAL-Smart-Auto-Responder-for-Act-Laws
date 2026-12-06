@@ -12,6 +12,7 @@ export async function GET(request) {
 
     const status = searchParams.get("status");
     const search = searchParams.get("search");
+    const departmentId = searchParams.get("departmentId");
     const limit = Number(searchParams.get("limit") || 50);
     const offset = Number(searchParams.get("offset") || 0);
 
@@ -21,6 +22,7 @@ export async function GET(request) {
       role: session?.role || "CITIZEN",
       status,
       search,
+      departmentId,
       limit,
       offset,
     });
